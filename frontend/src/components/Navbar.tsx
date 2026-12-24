@@ -38,7 +38,7 @@ const Navbar = () => {
         {/* Desktop Buttons */}
         <div className="hidden items-center gap-5 md:flex">
           <a
-            href="#login"
+            href="/login"
             className="text-sm font-semibold text-[#252824] hover:text-[#244C3A]"
           >
             Login

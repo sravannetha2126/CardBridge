@@ -28,7 +28,7 @@ const CallToAction = () => {
             </p>
 
             <a
-              href="#login"
+              href="/login"
               className="mx-auto mt-9 inline-flex items-center gap-2 rounded-md bg-white px-7 py-4 text-sm font-bold text-[#244C3A] transition hover:bg-[#EEECE4]"
             >
               Get Started
