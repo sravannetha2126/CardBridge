@@ -2,6 +2,7 @@ import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
 import HowItWorks from "./components/HowItWorks";
 import BankOffers from "./components/BankOffers";
+import WhyChooseUs from "./components/WhyChooseUs";
 
 function App() {
   return (
@@ -10,6 +11,7 @@ function App() {
       <Hero />
       <HowItWorks />
       <BankOffers />
+      <WhyChooseUs />
     </div>
   );
 }
