@@ -3,6 +3,8 @@ import Hero from "./components/Hero";
 import HowItWorks from "./components/HowItWorks";
 import BankOffers from "./components/BankOffers";
 import WhyChooseUs from "./components/WhyChooseUs";
+import CallToAction from "./components/CallToAction";
+import Footer from "./components/Footer";
 
 function App() {
   return (
@@ -12,6 +14,8 @@ function App() {
       <HowItWorks />
       <BankOffers />
       <WhyChooseUs />
+      <CallToAction />
+      <Footer />
     </div>
   );
 }
