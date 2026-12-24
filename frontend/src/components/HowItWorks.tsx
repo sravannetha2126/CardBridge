@@ -1,71 +1,86 @@
-import { Link, Search, CheckCircle } from "lucide-react";
+import { Link, Search, Users, ArrowRight } from "lucide-react";
 
-const steps = [
-  {
-    number: "01",
-    icon: Link,
-    title: "Share Your Product Link",
-    description:
-      "Paste your product URL and let CardBridge discover available credit card offers.",
-  },
-  {
-    number: "02",
-    icon: Search,
-    title: "Discover Better Offers",
-    description:
-      "Compare available bank discounts, eligibility conditions and potential savings.",
-  },
-  {
-    number: "03",
-    icon: CheckCircle,
-    title: "Connect and Save",
-    description:
-      "Connect with an eligible cardholder and coordinate your purchase through the platform.",
-  },
-];
+const HowItWorks = () => {
+  const steps = [
+    {
+      number: "01",
+      title: "Paste Product Link",
+      description:
+        "Copy the product URL from your favourite shopping website and paste it into CardBridge.",
+      icon: Link,
+    },
+    {
+      number: "02",
+      title: "Discover Best Offers",
+      description:
+        "Explore available bank offers, compare discounts and find the best deal for your purchase.",
+      icon: Search,
+    },
+    {
+      number: "03",
+      title: "Connect with Cardholder",
+      description:
+        "Choose an eligible offer and send a request to a verified cardholder to proceed.",
+      icon: Users,
+    },
+  ];
 
-function HowItWorks() {
   return (
-    <section id="how-it-works" className="bg-white px-8 py-24">
-      <div className="max-w-6xl mx-auto">
+    <section
+      id="how-it-works"
+      className="bg-white px-6 py-20 md:py-28"
+    >
+      <div className="mx-auto max-w-7xl">
 
-        <div className="text-center mb-16">
-          <p className="text-sm tracking-[3px] uppercase text-[#244C3A]">
+        {/* Section Heading */}
+        <div className="mx-auto max-w-2xl text-center">
+          <p className="text-sm font-semibold uppercase tracking-widest text-[#A5AA83]">
             Simple Process
           </p>
 
-          <h2 className="text-4xl font-semibold text-[#252824] mt-4">
+          <h2 className="mt-4 text-3xl font-bold text-[#252824] md:text-4xl">
             How CardBridge Works
           </h2>
 
-          <p className="text-gray-500 mt-4">
-            Three simple steps to discover better deals.
+          <p className="mt-5 text-base leading-7 text-[#686B63]">
+            Finding better credit card deals has never been easier.
+            Three simple steps bring you closer to smarter savings.
           </p>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-10">
-          {steps.map((step) => {
+        {/* Steps */}
+        <div className="mt-16 grid gap-8 md:grid-cols-3">
+          {steps.map((step, index) => {
             const Icon = step.icon;
 
             return (
-              <div key={step.number} className="border-t-2 border-[#244C3A] pt-8">
+              <div
+                key={step.number}
+                className="relative rounded-xl border border-[#EEECE4] bg-[#F8F7F2] p-8 transition duration-300 hover:-translate-y-1 hover:shadow-lg"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-[#E9EDE5]">
+                    <Icon size={27} className="text-[#244C3A]" />
+                  </div>
 
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-[#A5AA83] font-semibold">
+                  <span className="text-4xl font-bold text-[#E2E3D9]">
                     {step.number}
                   </span>
-
-                  <Icon size={28} className="text-[#244C3A]" />
                 </div>
 
-                <h3 className="text-xl font-semibold mt-8 text-[#252824]">
+                <h3 className="mt-8 text-xl font-bold text-[#252824]">
                   {step.title}
                 </h3>
 
-                <p className="text-gray-500 leading-7 mt-4">
+                <p className="mt-4 text-sm leading-7 text-[#686B63]">
                   {step.description}
                 </p>
 
+                {index !== 2 && (
+                  <div className="mt-8 hidden items-center gap-2 text-sm font-semibold text-[#244C3A] md:flex">
+                    Next Step <ArrowRight size={16} />
+                  </div>
+                )}
               </div>
             );
           })}
@@ -74,6 +89,6 @@ function HowItWorks() {
       </div>
     </section>
   );
-}
+};
 
 export default HowItWorks;
