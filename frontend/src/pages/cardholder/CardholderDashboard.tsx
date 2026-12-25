@@ -62,6 +62,31 @@ type PurchaseRequest = {
 };
 
 const REQUESTS_STORAGE_KEY = "cardbridge_requests";
+const CARDS_STORAGE_KEY = "cardbridge_bank_cards";
+
+const defaultCards: BankCard[] = [
+  {
+    id: 1,
+    bank: "HDFC Bank",
+    card: "Infinia Metal",
+    type: "Credit Card",
+    network: "Visa",
+  },
+  {
+    id: 2,
+    bank: "ICICI Bank",
+    card: "Emeralde Private",
+    type: "Credit Card",
+    network: "Mastercard",
+  },
+  {
+    id: 3,
+    bank: "Axis Bank",
+    card: "Magnus",
+    type: "Credit Card",
+    network: "Visa",
+  },
+];
 
 function readRequests(): PurchaseRequest[] {
   try {
@@ -77,33 +102,32 @@ function readRequests(): PurchaseRequest[] {
   }
 }
 
+function readCards(): BankCard[] {
+  try {
+    const storedCards = localStorage.getItem(CARDS_STORAGE_KEY);
+
+    if (storedCards === null) {
+      localStorage.setItem(
+        CARDS_STORAGE_KEY,
+        JSON.stringify(defaultCards)
+      );
+
+      return defaultCards;
+    }
+
+    const parsed = JSON.parse(storedCards);
+
+    return Array.isArray(parsed) ? parsed : defaultCards;
+  } catch {
+    return defaultCards;
+  }
+}
+
 function CardholderDashboard() {
   const [activeMenu, setActiveMenu] = useState("Overview");
   const [showModal, setShowModal] = useState(false);
 
-  const [cards, setCards] = useState<BankCard[]>([
-    {
-      id: 1,
-      bank: "HDFC Bank",
-      card: "Infinia Metal",
-      type: "Credit Card",
-      network: "Visa",
-    },
-    {
-      id: 2,
-      bank: "ICICI Bank",
-      card: "Emeralde Private",
-      type: "Credit Card",
-      network: "Mastercard",
-    },
-    {
-      id: 3,
-      bank: "Axis Bank",
-      card: "Magnus",
-      type: "Credit Card",
-      network: "Visa",
-    },
-  ]);
+  const [cards, setCards] = useState<BankCard[]>(readCards);
 
   const [requests, setRequests] = useState<PurchaseRequest[]>(readRequests);
 
@@ -115,7 +139,6 @@ function CardholderDashboard() {
 
   const [error, setError] = useState("");
 
-  // Keep requests synchronized with localStorage.
   useEffect(() => {
     const syncRequests = () => {
       setRequests(readRequests());
@@ -166,7 +189,14 @@ function CardholderDashboard() {
       network: formData.network,
     };
 
-    setCards((previousCards) => [...previousCards, newCard]);
+    const updatedCards = [...cards, newCard];
+
+    setCards(updatedCards);
+
+    localStorage.setItem(
+      CARDS_STORAGE_KEY,
+      JSON.stringify(updatedCards)
+    );
 
     setFormData({
       bank: "",
@@ -179,8 +209,13 @@ function CardholderDashboard() {
   };
 
   const removeCard = (id: number) => {
-    setCards((previousCards) =>
-      previousCards.filter((card) => card.id !== id)
+    const updatedCards = cards.filter((card) => card.id !== id);
+
+    setCards(updatedCards);
+
+    localStorage.setItem(
+      CARDS_STORAGE_KEY,
+      JSON.stringify(updatedCards)
     );
   };
 
@@ -217,9 +252,7 @@ function CardholderDashboard() {
 
   const RequestCard = ({ request }: { request: PurchaseRequest }) => (
     <div className="bg-white border border-[#EEECE4] rounded-xl p-5 sm:p-6">
-
       <div className="flex flex-col sm:flex-row justify-between gap-4">
-
         <div>
           <div className="flex items-center gap-2 mb-2">
             <Package size={19} className="text-[#244C3A]" />
@@ -253,11 +286,9 @@ function CardholderDashboard() {
         >
           {request.status}
         </span>
-
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6 p-4 bg-[#F8F7F2] rounded-lg">
-
         <div>
           <p className="text-xs text-gray-400">Requested Bank</p>
           <p className="text-sm font-semibold mt-1">{request.bank}</p>
@@ -281,11 +312,9 @@ function CardholderDashboard() {
             ₹{request.finalPrice.toLocaleString("en-IN")}
           </p>
         </div>
-
       </div>
 
       <div className="flex justify-between items-center mt-4">
-
         <div>
           <p className="text-xs text-gray-500">
             Estimated discount
@@ -298,7 +327,6 @@ function CardholderDashboard() {
 
         {request.status === "Pending" && (
           <div className="flex gap-2">
-
             <button
               onClick={() =>
                 updateRequestStatus(request.id, "Rejected")
@@ -318,21 +346,16 @@ function CardholderDashboard() {
               <Check size={16} />
               Accept
             </button>
-
           </div>
         )}
-
       </div>
-
     </div>
   );
 
   return (
     <div className="min-h-screen bg-[#F8F7F2] flex">
-
       {/* Sidebar */}
       <aside className="w-64 bg-white border-r border-[#EEECE4] p-6 hidden md:flex flex-col">
-
         <Link to="/" className="text-2xl font-bold text-[#244C3A] mb-10">
           CARDBRIDGE.
         </Link>
@@ -379,15 +402,12 @@ function CardholderDashboard() {
           <LogOut size={18} />
           Logout
         </Link>
-
       </aside>
 
       {/* Main Content */}
       <main className="flex-1 p-5 sm:p-8 lg:p-10">
-
         {/* Header */}
         <div className="flex justify-between items-center mb-10">
-
           <div>
             <p className="text-sm text-gray-500">
               Cardholder Dashboard / {activeMenu}
@@ -405,15 +425,12 @@ function CardholderDashboard() {
           <div className="w-11 h-11 bg-[#244C3A] rounded-full flex items-center justify-center text-white font-semibold">
             H
           </div>
-
         </div>
 
         {/* Overview */}
         {activeMenu === "Overview" && (
           <>
-
             <section className="bg-[#244C3A] rounded-2xl p-6 sm:p-8 text-white mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-5">
-
               <div>
                 <h2 className="text-xl sm:text-2xl font-semibold mb-2">
                   Manage Your Bank Cards
@@ -431,12 +448,10 @@ function CardholderDashboard() {
                 <Plus size={18} />
                 Add Bank Card
               </button>
-
             </section>
 
             {/* Statistics */}
             <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 mb-10">
-
               {stats.map((stat) => {
                 const Icon = stat.icon;
 
@@ -459,14 +474,11 @@ function CardholderDashboard() {
                   </div>
                 );
               })}
-
             </section>
 
             {/* Registered Cards */}
             <section className="mb-10">
-
               <div className="flex justify-between items-center mb-5">
-
                 <div>
                   <h2 className="text-xl font-bold text-[#252824]">
                     My Bank Cards
@@ -483,21 +495,16 @@ function CardholderDashboard() {
                 >
                   View All <ArrowUpRight size={16} />
                 </button>
-
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-
                 {cards.map((card) => (
                   <div
                     key={card.id}
                     className="bg-white border border-[#EEECE4] rounded-xl p-6"
                   >
-
                     <div className="flex justify-between items-start">
-
                       <div className="flex items-center gap-3 mb-5">
-
                         <div className="w-10 h-10 bg-[#F1F4EF] rounded-lg flex items-center justify-center">
                           <CreditCard size={21} className="text-[#244C3A]" />
                         </div>
@@ -511,7 +518,6 @@ function CardholderDashboard() {
                             {card.type}
                           </p>
                         </div>
-
                       </div>
 
                       <button
@@ -521,7 +527,6 @@ function CardholderDashboard() {
                       >
                         <Trash2 size={17} />
                       </button>
-
                     </div>
 
                     <h3 className="text-lg font-semibold text-[#244C3A]">
@@ -531,19 +536,14 @@ function CardholderDashboard() {
                     <p className="text-xs text-gray-400 mt-2">
                       Network: {card.network}
                     </p>
-
                   </div>
                 ))}
-
               </div>
-
             </section>
 
             {/* Incoming Requests Preview */}
             <section className="bg-white border border-[#EEECE4] rounded-xl p-6 mb-8">
-
               <div className="flex justify-between items-center mb-5">
-
                 <h2 className="text-xl font-bold text-[#252824]">
                   Incoming Requests
                 </h2>
@@ -554,7 +554,6 @@ function CardholderDashboard() {
                 >
                   View All
                 </button>
-
               </div>
 
               {pendingRequests.length > 0 ? (
@@ -572,19 +571,14 @@ function CardholderDashboard() {
                   </p>
                 </div>
               )}
-
             </section>
-
           </>
         )}
 
         {/* My Bank Cards */}
         {activeMenu === "My Bank Cards" && (
-
           <section>
-
             <div className="flex justify-between items-center mb-6">
-
               <div>
                 <h2 className="text-xl font-bold text-[#252824]">
                   Your Registered Cards
@@ -602,19 +596,15 @@ function CardholderDashboard() {
                 <Plus size={17} />
                 Add Card
               </button>
-
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-
               {cards.map((card) => (
                 <div
                   key={card.id}
                   className="bg-white border border-[#EEECE4] rounded-xl p-6"
                 >
-
                   <div className="flex justify-between items-center">
-
                     <CreditCard className="text-[#244C3A]" size={25} />
 
                     <button
@@ -623,7 +613,6 @@ function CardholderDashboard() {
                     >
                       <Trash2 size={17} />
                     </button>
-
                   </div>
 
                   <h3 className="font-bold text-lg text-[#244C3A] mt-5">
@@ -637,7 +626,6 @@ function CardholderDashboard() {
                   <p className="text-xs text-gray-400 mt-2">
                     {card.type} · {card.network}
                   </p>
-
                 </div>
               ))}
 
@@ -646,18 +634,13 @@ function CardholderDashboard() {
                   No cards registered yet. Add your first card.
                 </p>
               )}
-
             </div>
-
           </section>
-
         )}
 
         {/* Incoming Requests */}
         {activeMenu === "Incoming Requests" && (
-
           <section>
-
             <div className="mb-6">
               <h2 className="text-xl font-bold text-[#252824]">
                 Customer Purchase Requests
@@ -690,16 +673,12 @@ function CardholderDashboard() {
                 </p>
               </div>
             )}
-
           </section>
-
         )}
 
         {/* Other Sections */}
         {!["Overview", "My Bank Cards", "Incoming Requests"].includes(activeMenu) && (
-
           <section className="bg-white border border-[#EEECE4] rounded-xl p-10 text-center">
-
             <div className="w-16 h-16 bg-[#F1F4EF] rounded-full flex items-center justify-center mx-auto mb-5">
               <ShoppingBag size={30} className="text-[#244C3A]" />
             </div>
@@ -722,26 +701,19 @@ function CardholderDashboard() {
             >
               Back to Overview
             </button>
-
           </section>
-
         )}
 
         <p className="text-center text-xs text-gray-400 mt-8">
           © 2026 CardBridge Technologies.
         </p>
-
       </main>
 
       {/* ADD BANK CARD MODAL */}
       {showModal && (
-
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-
           <div className="bg-white w-full max-w-lg rounded-2xl p-6 sm:p-8 shadow-xl">
-
             <div className="flex justify-between items-center mb-6">
-
               <div>
                 <h2 className="text-xl font-bold text-[#252824]">
                   Add Bank Card
@@ -761,11 +733,9 @@ function CardholderDashboard() {
               >
                 <X size={22} />
               </button>
-
             </div>
 
             <form onSubmit={addCard} className="space-y-5">
-
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-2">
                   Bank Name
@@ -838,7 +808,6 @@ function CardholderDashboard() {
               )}
 
               <div className="flex gap-3 pt-2">
-
                 <button
                   type="button"
                   onClick={() => {
@@ -856,17 +825,11 @@ function CardholderDashboard() {
                 >
                   Add Card
                 </button>
-
               </div>
-
             </form>
-
           </div>
-
         </div>
-
       )}
-
     </div>
   );
 }
