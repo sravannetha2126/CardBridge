@@ -219,13 +219,37 @@ function CardholderDashboard() {
     );
   };
 
-  const pendingRequests = requests.filter(
-    (request) => request.status === "Pending"
-  );
+// Match incoming requests with the cardholder's registered bank cards.
+const normalize = (value: string) =>
+  value
+    .toLowerCase()
+    .replace(/\b(bank|credit|card|metal|private)\b/g, "")
+    .replace(/[^a-z0-9]/g, "")
+    .trim();
 
-  const acceptedRequests = requests.filter(
-    (request) => request.status === "Accepted"
-  );
+const matchingRequests = requests.filter((request) => {
+  return cards.some((card) => {
+    const sameBank =
+      normalize(card.bank) === normalize(request.bank);
+
+    const registeredCard = normalize(card.card);
+    const requestedCard = normalize(request.card);
+
+    const sameCard =
+      registeredCard.includes(requestedCard) ||
+      requestedCard.includes(registeredCard);
+
+    return sameBank && sameCard;
+  });
+});
+
+const pendingRequests = matchingRequests.filter(
+  (request) => request.status === "Pending"
+);
+
+const acceptedRequests = matchingRequests.filter(
+  (request) => request.status === "Accepted"
+);
 
   const stats = [
     {
@@ -651,9 +675,9 @@ function CardholderDashboard() {
               </p>
             </div>
 
-            {requests.length > 0 ? (
+           {matchingRequests.length > 0 ? (
               <div className="space-y-5">
-                {requests.map((request) => (
+                {matchingRequests.map((request) => (
                   <RequestCard key={request.id} request={request} />
                 ))}
               </div>
