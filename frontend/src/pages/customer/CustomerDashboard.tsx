@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import {
@@ -90,14 +90,30 @@ type PurchaseRequest = {
   product: string;
   bank: string;
   card: string;
-  productPrice: number;
+  originalPrice: number;
   discount: number;
   finalPrice: number;
   customerName: string;
   phone: string;
-  deliveryAddress: string;
-  status: string;
+  address: string;
+  status: "Pending" | "Accepted" | "Rejected";
   date: string;
+};
+
+const REQUESTS_STORAGE_KEY = "cardbridge_requests";
+
+function readRequests(): PurchaseRequest[] {
+  try {
+    const storedRequests = localStorage.getItem(REQUESTS_STORAGE_KEY);
+
+    if (!storedRequests) return [];
+
+    const parsed = JSON.parse(storedRequests);
+
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
 };
 
 function formatPrice(price: number) {
@@ -121,7 +137,21 @@ function CustomerDashboard() {
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [requestError, setRequestError] = useState("");
 
-  const [requests, setRequests] = useState<PurchaseRequest[]>([]);
+  const [requests, setRequests] = useState<PurchaseRequest[]>(readRequests);
+  // Synchronize requests when another dashboard updates localStorage.
+useEffect(() => {
+  const syncRequests = () => {
+    setRequests(readRequests());
+  };
+
+  window.addEventListener("storage", syncRequests);
+  window.addEventListener("focus", syncRequests);
+
+  return () => {
+    window.removeEventListener("storage", syncRequests);
+    window.removeEventListener("focus", syncRequests);
+  };
+}, []);
 
   const stats = [
     {
@@ -195,20 +225,30 @@ function CustomerDashboard() {
 
     const offer = productOffers[selectedOffer];
 
-    const newRequest: PurchaseRequest = {
-      id: `CB-${Date.now().toString().slice(-6)}`,
-      product: demoProduct.name,
-      bank: offer.bank,
-      card: offer.card,
-      productPrice: demoProduct.price,
-      discount: offer.discount,
-      finalPrice: demoProduct.price - offer.discount,
-      customerName,
-      phone,
-      deliveryAddress,
-      status: "Pending",
-      date: new Date().toLocaleDateString("en-IN"),
-    };
+const newRequest: PurchaseRequest = {
+  id: `CB-${Date.now().toString().slice(-6)}`,
+  product: demoProduct.name,
+  bank: offer.bank,
+  card: offer.card,
+  originalPrice: demoProduct.price,
+  discount: offer.discount,
+  finalPrice: demoProduct.price - offer.discount,
+  customerName,
+  phone,
+  address: deliveryAddress,
+  status: "Pending",
+  date: new Date().toLocaleDateString("en-IN"),
+};
+
+// Read existing requests and save the new request.
+const updatedRequests = [newRequest, ...readRequests()];
+
+localStorage.setItem(
+  REQUESTS_STORAGE_KEY,
+  JSON.stringify(updatedRequests)
+);
+
+setRequests(updatedRequests);
 
     setRequests((previous) => [newRequest, ...previous]);
 
@@ -699,16 +739,24 @@ function CustomerDashboard() {
                         </p>
                       </div>
 
-                      <span className="h-fit text-xs font-semibold bg-yellow-100 text-yellow-800 px-3 py-2 rounded-full">
-                        {request.status}
-                      </span>
+                      <span
+        className={`h-fit text-xs font-semibold px-3 py-2 rounded-full ${
+    request.status === "Pending"
+      ? "bg-yellow-100 text-yellow-800"
+      : request.status === "Accepted"
+      ? "bg-green-100 text-green-800"
+      : "bg-red-100 text-red-700"
+  }`}
+>
+  {request.status}
+</span>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 border-t border-[#EEECE4] mt-5 pt-5">
                       <div>
                         <p className="text-xs text-gray-400">Product Price</p>
                         <p className="font-semibold mt-1">
-                          {formatPrice(request.productPrice)}
+                          {formatPrice(request.originalPrice)}
                         </p>
                       </div>
 

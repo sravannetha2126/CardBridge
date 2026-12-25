@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import {
@@ -20,6 +20,9 @@ import {
   Plus,
   X,
   Trash2,
+  Check,
+  XCircle,
+  Package,
 } from "lucide-react";
 
 const menuItems = [
@@ -42,6 +45,37 @@ type BankCard = {
   type: string;
   network: string;
 };
+
+type PurchaseRequest = {
+  id: string;
+  product: string;
+  bank: string;
+  card: string;
+  originalPrice: number;
+  discount: number;
+  finalPrice: number;
+  customerName: string;
+  phone: string;
+  address: string;
+  status: "Pending" | "Accepted" | "Rejected";
+  date: string;
+};
+
+const REQUESTS_STORAGE_KEY = "cardbridge_requests";
+
+function readRequests(): PurchaseRequest[] {
+  try {
+    const storedRequests = localStorage.getItem(REQUESTS_STORAGE_KEY);
+
+    if (!storedRequests) return [];
+
+    const parsed = JSON.parse(storedRequests);
+
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
 
 function CardholderDashboard() {
   const [activeMenu, setActiveMenu] = useState("Overview");
@@ -71,6 +105,8 @@ function CardholderDashboard() {
     },
   ]);
 
+  const [requests, setRequests] = useState<PurchaseRequest[]>(readRequests);
+
   const [formData, setFormData] = useState({
     bank: "",
     card: "",
@@ -78,6 +114,41 @@ function CardholderDashboard() {
   });
 
   const [error, setError] = useState("");
+
+  // Keep requests synchronized with localStorage.
+  useEffect(() => {
+    const syncRequests = () => {
+      setRequests(readRequests());
+    };
+
+    window.addEventListener("storage", syncRequests);
+    window.addEventListener("focus", syncRequests);
+
+    return () => {
+      window.removeEventListener("storage", syncRequests);
+      window.removeEventListener("focus", syncRequests);
+    };
+  }, []);
+
+  const updateRequestStatus = (
+    requestId: string,
+    status: "Accepted" | "Rejected"
+  ) => {
+    const latestRequests = readRequests();
+
+    const updatedRequests = latestRequests.map((request) =>
+      request.id === requestId
+        ? { ...request, status }
+        : request
+    );
+
+    localStorage.setItem(
+      REQUESTS_STORAGE_KEY,
+      JSON.stringify(updatedRequests)
+    );
+
+    setRequests(updatedRequests);
+  };
 
   const addCard = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -113,6 +184,14 @@ function CardholderDashboard() {
     );
   };
 
+  const pendingRequests = requests.filter(
+    (request) => request.status === "Pending"
+  );
+
+  const acceptedRequests = requests.filter(
+    (request) => request.status === "Accepted"
+  );
+
   const stats = [
     {
       title: "Registered Cards",
@@ -121,20 +200,132 @@ function CardholderDashboard() {
     },
     {
       title: "Total Requests",
-      value: "18",
+      value: requests.length.toString(),
       icon: ClipboardList,
     },
     {
       title: "Successful Transactions",
-      value: "12",
+      value: acceptedRequests.length.toString(),
       icon: CheckCircle,
     },
     {
-      title: "Total Earnings",
-      value: "₹8,450",
-      icon: TrendingUp,
+      title: "Pending Requests",
+      value: pendingRequests.length.toString(),
+      icon: Clock,
     },
   ];
+
+  const RequestCard = ({ request }: { request: PurchaseRequest }) => (
+    <div className="bg-white border border-[#EEECE4] rounded-xl p-5 sm:p-6">
+
+      <div className="flex flex-col sm:flex-row justify-between gap-4">
+
+        <div>
+          <div className="flex items-center gap-2 mb-2">
+            <Package size={19} className="text-[#244C3A]" />
+
+            <span className="text-xs text-gray-400">
+              Request ID: {request.id}
+            </span>
+          </div>
+
+          <h3 className="text-lg font-bold text-[#252824]">
+            {request.product}
+          </h3>
+
+          <p className="text-sm text-gray-500 mt-1">
+            Customer: {request.customerName}
+          </p>
+
+          <p className="text-xs text-gray-400 mt-1">
+            Submitted: {request.date}
+          </p>
+        </div>
+
+        <span
+          className={`h-fit px-3 py-1 rounded-full text-xs font-semibold ${
+            request.status === "Pending"
+              ? "bg-yellow-50 text-yellow-700"
+              : request.status === "Accepted"
+              ? "bg-green-50 text-green-700"
+              : "bg-red-50 text-red-600"
+          }`}
+        >
+          {request.status}
+        </span>
+
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6 p-4 bg-[#F8F7F2] rounded-lg">
+
+        <div>
+          <p className="text-xs text-gray-400">Requested Bank</p>
+          <p className="text-sm font-semibold mt-1">{request.bank}</p>
+        </div>
+
+        <div>
+          <p className="text-xs text-gray-400">Card</p>
+          <p className="text-sm font-semibold mt-1">{request.card}</p>
+        </div>
+
+        <div>
+          <p className="text-xs text-gray-400">Original Price</p>
+          <p className="text-sm font-semibold mt-1">
+            ₹{request.originalPrice.toLocaleString("en-IN")}
+          </p>
+        </div>
+
+        <div>
+          <p className="text-xs text-gray-400">Estimated Final Price</p>
+          <p className="text-sm font-bold text-[#244C3A] mt-1">
+            ₹{request.finalPrice.toLocaleString("en-IN")}
+          </p>
+        </div>
+
+      </div>
+
+      <div className="flex justify-between items-center mt-4">
+
+        <div>
+          <p className="text-xs text-gray-500">
+            Estimated discount
+          </p>
+
+          <p className="text-sm font-bold text-[#244C3A]">
+            ₹{request.discount.toLocaleString("en-IN")}
+          </p>
+        </div>
+
+        {request.status === "Pending" && (
+          <div className="flex gap-2">
+
+            <button
+              onClick={() =>
+                updateRequestStatus(request.id, "Rejected")
+              }
+              className="flex items-center gap-1 border border-red-200 text-red-600 px-3 py-2 rounded-lg text-sm hover:bg-red-50"
+            >
+              <XCircle size={16} />
+              Reject
+            </button>
+
+            <button
+              onClick={() =>
+                updateRequestStatus(request.id, "Accepted")
+              }
+              className="flex items-center gap-1 bg-[#244C3A] text-white px-3 py-2 rounded-lg text-sm hover:bg-[#315D49]"
+            >
+              <Check size={16} />
+              Accept
+            </button>
+
+          </div>
+        )}
+
+      </div>
+
+    </div>
+  );
 
   return (
     <div className="min-h-screen bg-[#F8F7F2] flex">
@@ -157,7 +348,10 @@ function CardholderDashboard() {
             return (
               <button
                 key={item.name}
-                onClick={() => setActiveMenu(item.name)}
+                onClick={() => {
+                  setActiveMenu(item.name);
+                  setRequests(readRequests());
+                }}
                 className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm text-left transition ${
                   activeMenu === item.name
                     ? "bg-[#244C3A] text-white"
@@ -166,6 +360,13 @@ function CardholderDashboard() {
               >
                 <Icon size={18} />
                 {item.name}
+
+                {item.name === "Incoming Requests" &&
+                  pendingRequests.length > 0 && (
+                    <span className="ml-auto bg-[#A5AA83] text-[#252824] text-xs px-2 py-0.5 rounded-full">
+                      {pendingRequests.length}
+                    </span>
+                  )}
               </button>
             );
           })}
@@ -211,7 +412,6 @@ function CardholderDashboard() {
         {activeMenu === "Overview" && (
           <>
 
-            {/* Add Bank Card Banner */}
             <section className="bg-[#244C3A] rounded-2xl p-6 sm:p-8 text-white mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-5">
 
               <div>
@@ -339,7 +539,7 @@ function CardholderDashboard() {
 
             </section>
 
-            {/* Incoming Requests */}
+            {/* Incoming Requests Preview */}
             <section className="bg-white border border-[#EEECE4] rounded-xl p-6 mb-8">
 
               <div className="flex justify-between items-center mb-5">
@@ -357,15 +557,21 @@ function CardholderDashboard() {
 
               </div>
 
-              <div className="text-center py-10">
+              {pendingRequests.length > 0 ? (
+                <div className="space-y-4">
+                  {pendingRequests.slice(0, 2).map((request) => (
+                    <RequestCard key={request.id} request={request} />
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-10">
+                  <Clock size={35} className="mx-auto text-gray-300 mb-3" />
 
-                <Clock size={35} className="mx-auto text-gray-300 mb-3" />
-
-                <p className="text-gray-500 text-sm">
-                  New customer requests will appear here.
-                </p>
-
-              </div>
+                  <p className="text-gray-500 text-sm">
+                    No pending customer requests.
+                  </p>
+                </div>
+              )}
 
             </section>
 
@@ -447,8 +653,50 @@ function CardholderDashboard() {
 
         )}
 
+        {/* Incoming Requests */}
+        {activeMenu === "Incoming Requests" && (
+
+          <section>
+
+            <div className="mb-6">
+              <h2 className="text-xl font-bold text-[#252824]">
+                Customer Purchase Requests
+              </h2>
+
+              <p className="text-sm text-gray-500 mt-1">
+                Review requests and decide whether to accept or reject them.
+              </p>
+            </div>
+
+            {requests.length > 0 ? (
+              <div className="space-y-5">
+                {requests.map((request) => (
+                  <RequestCard key={request.id} request={request} />
+                ))}
+              </div>
+            ) : (
+              <div className="bg-white border border-[#EEECE4] rounded-xl p-12 text-center">
+                <ClipboardList
+                  size={40}
+                  className="mx-auto text-gray-300 mb-4"
+                />
+
+                <h3 className="text-lg font-semibold text-[#252824]">
+                  No Incoming Requests Yet
+                </h3>
+
+                <p className="text-sm text-gray-500 mt-2">
+                  Customer purchase requests will appear here.
+                </p>
+              </div>
+            )}
+
+          </section>
+
+        )}
+
         {/* Other Sections */}
-        {!["Overview", "My Bank Cards"].includes(activeMenu) && (
+        {!["Overview", "My Bank Cards", "Incoming Requests"].includes(activeMenu) && (
 
           <section className="bg-white border border-[#EEECE4] rounded-xl p-10 text-center">
 
@@ -479,7 +727,6 @@ function CardholderDashboard() {
 
         )}
 
-        {/* Footer */}
         <p className="text-center text-xs text-gray-400 mt-8">
           © 2026 CardBridge Technologies.
         </p>
@@ -519,9 +766,7 @@ function CardholderDashboard() {
 
             <form onSubmit={addCard} className="space-y-5">
 
-              {/* Bank */}
               <div>
-
                 <label className="block text-sm font-semibold text-gray-700 mb-2">
                   Bank Name
                 </label>
@@ -541,12 +786,9 @@ function CardholderDashboard() {
                   <option value="Kotak Mahindra Bank">Kotak Mahindra Bank</option>
                   <option value="Other">Other</option>
                 </select>
-
               </div>
 
-              {/* Card Name */}
               <div>
-
                 <label className="block text-sm font-semibold text-gray-700 mb-2">
                   Card Name / Variant
                 </label>
@@ -560,12 +802,9 @@ function CardholderDashboard() {
                   placeholder="Example: HDFC Infinia"
                   className="w-full border border-[#EEECE4] rounded-lg px-4 py-3 outline-none focus:border-[#244C3A]"
                 />
-
               </div>
 
-              {/* Network */}
               <div>
-
                 <label className="block text-sm font-semibold text-gray-700 mb-2">
                   Card Network
                 </label>
@@ -583,18 +822,13 @@ function CardholderDashboard() {
                   <option value="RuPay">RuPay</option>
                   <option value="American Express">American Express</option>
                 </select>
-
               </div>
 
-              {/* Security Notice */}
               <div className="bg-[#F1F4EF] rounded-lg p-4">
-
                 <p className="text-xs text-[#244C3A] leading-relaxed">
                   Security notice: Never enter your full card number, CVV, PIN
-                  or OTP. CardBridge's prototype only records basic card
-                  identification details.
+                  or OTP. This prototype only records basic card identification details.
                 </p>
-
               </div>
 
               {error && (
@@ -603,7 +837,6 @@ function CardholderDashboard() {
                 </p>
               )}
 
-              {/* Buttons */}
               <div className="flex gap-3 pt-2">
 
                 <button
