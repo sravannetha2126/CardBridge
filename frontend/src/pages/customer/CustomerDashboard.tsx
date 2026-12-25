@@ -20,6 +20,8 @@ import {
   Package,
   ExternalLink,
   AlertCircle,
+  X,
+  Send,
 } from "lucide-react";
 
 const menuItems = [
@@ -83,6 +85,21 @@ const productOffers = [
   },
 ];
 
+type PurchaseRequest = {
+  id: string;
+  product: string;
+  bank: string;
+  card: string;
+  productPrice: number;
+  discount: number;
+  finalPrice: number;
+  customerName: string;
+  phone: string;
+  deliveryAddress: string;
+  status: string;
+  date: string;
+};
+
 function formatPrice(price: number) {
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
@@ -98,11 +115,35 @@ function CustomerDashboard() {
   const [productFound, setProductFound] = useState(false);
   const [selectedOffer, setSelectedOffer] = useState<number | null>(null);
 
+  const [showRequestForm, setShowRequestForm] = useState(false);
+  const [customerName, setCustomerName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [deliveryAddress, setDeliveryAddress] = useState("");
+  const [requestError, setRequestError] = useState("");
+
+  const [requests, setRequests] = useState<PurchaseRequest[]>([]);
+
   const stats = [
-    { title: "Total Requests", value: "12", icon: ClipboardList },
-    { title: "Active Transactions", value: "3", icon: Clock },
-    { title: "Completed Orders", value: "8", icon: CheckCircle },
-    { title: "Total Savings", value: "₹12,450", icon: TrendingDown },
+    {
+      title: "Total Requests",
+      value: String(requests.length),
+      icon: ClipboardList,
+    },
+    {
+      title: "Active Transactions",
+      value: "0",
+      icon: Clock,
+    },
+    {
+      title: "Completed Orders",
+      value: "0",
+      icon: CheckCircle,
+    },
+    {
+      title: "Total Savings",
+      value: "₹0",
+      icon: TrendingDown,
+    },
   ];
 
   const searchProduct = () => {
@@ -127,6 +168,57 @@ function CustomerDashboard() {
     } catch {
       setSearchError("Please enter a valid product URL.");
     }
+  };
+
+  const submitRequest = () => {
+    setRequestError("");
+
+    if (!customerName.trim()) {
+      setRequestError("Please enter your full name.");
+      return;
+    }
+
+    if (!/^[6-9]\d{9}$/.test(phone)) {
+      setRequestError("Enter a valid 10-digit Indian mobile number.");
+      return;
+    }
+
+    if (!deliveryAddress.trim()) {
+      setRequestError("Please enter your delivery address.");
+      return;
+    }
+
+    if (selectedOffer === null) {
+      setRequestError("Please select an offer first.");
+      return;
+    }
+
+    const offer = productOffers[selectedOffer];
+
+    const newRequest: PurchaseRequest = {
+      id: `CB-${Date.now().toString().slice(-6)}`,
+      product: demoProduct.name,
+      bank: offer.bank,
+      card: offer.card,
+      productPrice: demoProduct.price,
+      discount: offer.discount,
+      finalPrice: demoProduct.price - offer.discount,
+      customerName,
+      phone,
+      deliveryAddress,
+      status: "Pending",
+      date: new Date().toLocaleDateString("en-IN"),
+    };
+
+    setRequests((previous) => [newRequest, ...previous]);
+
+    setShowRequestForm(false);
+    setActiveMenu("My Requests");
+
+    setCustomerName("");
+    setPhone("");
+    setDeliveryAddress("");
+    setRequestError("");
   };
 
   const ProductSearch = () => (
@@ -206,8 +298,7 @@ function CustomerDashboard() {
                 </h2>
 
                 <p className="text-sm text-gray-500 mt-2">
-                  Sample product preview. The entered URL has not been
-                  extracted yet.
+                  Sample product preview. The entered URL has not been extracted yet.
                 </p>
 
                 <p className="text-2xl font-bold text-[#244C3A] mt-3">
@@ -341,11 +432,7 @@ function CustomerDashboard() {
                 </div>
 
                 <button
-                  onClick={() => {
-                    alert(
-                      "Request workflow will be implemented in the next step."
-                    );
-                  }}
+                  onClick={() => setShowRequestForm(true)}
                   className="bg-[#244C3A] text-white px-6 py-3 rounded-lg text-sm font-semibold hover:bg-[#315D49]"
                 >
                   Continue to Request
@@ -355,9 +442,8 @@ function CustomerDashboard() {
           )}
 
           <p className="text-xs text-gray-400 mt-6">
-            Note: Product details and bank discounts are illustrative demo
-            data. Actual offers, eligibility, fees and final prices must be
-            verified before a transaction.
+            Note: Product details and bank discounts are illustrative demo data.
+            Actual offers, eligibility, fees and final prices must be verified.
           </p>
         </>
       )}
@@ -392,6 +478,11 @@ function CustomerDashboard() {
               >
                 <Icon size={18} />
                 {item.name}
+                {item.name === "My Requests" && requests.length > 0 && (
+                  <span className="ml-auto bg-[#A5AA83] text-[#252824] rounded-full px-2 py-0.5 text-xs">
+                    {requests.length}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -408,7 +499,6 @@ function CustomerDashboard() {
 
       {/* Main Content */}
       <main className="flex-1 p-5 sm:p-8 lg:p-10">
-        {/* Header */}
         <div className="flex justify-between items-center mb-10">
           <div>
             <p className="text-sm text-gray-500">
@@ -534,9 +624,7 @@ function CustomerDashboard() {
                           {offer.bank}
                         </h3>
 
-                        <p className="text-xs text-gray-500">
-                          {offer.card}
-                        </p>
+                        <p className="text-xs text-gray-500">{offer.card}</p>
                       </div>
                     </div>
 
@@ -558,31 +646,101 @@ function CustomerDashboard() {
                 ))}
               </div>
             </section>
-
-            <section className="bg-white border border-[#EEECE4] rounded-xl p-6">
-              <h2 className="text-xl font-bold text-[#252824] mb-5">
-                Recent Requests
-              </h2>
-
-              <div className="text-center py-10">
-                <ShoppingBag
-                  size={35}
-                  className="mx-auto text-gray-300 mb-3"
-                />
-
-                <p className="text-gray-500 text-sm">
-                  Your recent purchase requests will appear here.
-                </p>
-              </div>
-            </section>
           </>
         )}
 
         {/* FIND OFFERS */}
         {activeMenu === "Find Offers" && <ProductSearch />}
 
+        {/* MY REQUESTS */}
+        {activeMenu === "My Requests" && (
+          <section>
+            {requests.length === 0 ? (
+              <div className="bg-white border border-[#EEECE4] rounded-xl p-10 text-center">
+                <ClipboardList
+                  size={40}
+                  className="mx-auto text-[#244C3A] mb-4"
+                />
+
+                <h2 className="text-xl font-bold text-[#252824]">
+                  No Requests Yet
+                </h2>
+
+                <p className="text-sm text-gray-500 mt-2">
+                  Your submitted purchase requests will appear here.
+                </p>
+
+                <button
+                  onClick={() => setActiveMenu("Find Offers")}
+                  className="mt-6 bg-[#244C3A] text-white px-6 py-3 rounded-lg text-sm font-semibold"
+                >
+                  Find Offers
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-5">
+                {requests.map((request) => (
+                  <div
+                    key={request.id}
+                    className="bg-white border border-[#EEECE4] rounded-xl p-6"
+                  >
+                    <div className="flex flex-col sm:flex-row justify-between gap-4">
+                      <div>
+                        <p className="text-xs text-gray-400">
+                          Request ID: {request.id}
+                        </p>
+
+                        <h2 className="text-lg font-bold text-[#252824] mt-2">
+                          {request.product}
+                        </h2>
+
+                        <p className="text-sm text-gray-500 mt-1">
+                          {request.bank} · {request.card}
+                        </p>
+                      </div>
+
+                      <span className="h-fit text-xs font-semibold bg-yellow-100 text-yellow-800 px-3 py-2 rounded-full">
+                        {request.status}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 border-t border-[#EEECE4] mt-5 pt-5">
+                      <div>
+                        <p className="text-xs text-gray-400">Product Price</p>
+                        <p className="font-semibold mt-1">
+                          {formatPrice(request.productPrice)}
+                        </p>
+                      </div>
+
+                      <div>
+                        <p className="text-xs text-gray-400">Discount</p>
+                        <p className="font-semibold text-green-700 mt-1">
+                          {formatPrice(request.discount)}
+                        </p>
+                      </div>
+
+                      <div>
+                        <p className="text-xs text-gray-400">
+                          Estimated Final Price
+                        </p>
+                        <p className="font-bold text-[#244C3A] mt-1">
+                          {formatPrice(request.finalPrice)}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="text-xs text-gray-400 mt-5">
+                      Submitted on {request.date}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
         {/* OTHER MENU SECTIONS */}
-        {!["Overview", "Find Offers"].includes(activeMenu) && (
+        {!["Overview", "Find Offers", "My Requests"].includes(activeMenu) && (
           <section className="bg-white border border-[#EEECE4] rounded-xl p-10 text-center">
             <div className="w-16 h-16 bg-[#F1F4EF] rounded-full flex items-center justify-center mx-auto mb-5">
               <Package size={30} className="text-[#244C3A]" />
@@ -600,7 +758,7 @@ function CustomerDashboard() {
 
             <button
               onClick={() => setActiveMenu("Overview")}
-              className="mt-6 bg-[#244C3A] text-white px-6 py-3 rounded-lg text-sm font-semibold hover:bg-[#315D49]"
+              className="mt-6 bg-[#244C3A] text-white px-6 py-3 rounded-lg text-sm font-semibold"
             >
               Back to Overview
             </button>
@@ -611,6 +769,138 @@ function CustomerDashboard() {
           © 2026 CardBridge Technologies.
         </p>
       </main>
+
+      {/* REQUEST FORM MODAL */}
+      {showRequestForm && selectedOffer !== null && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto p-6 sm:p-8">
+            <div className="flex justify-between items-center mb-6">
+              <div>
+                <h2 className="text-xl font-bold text-[#252824]">
+                  Submit Purchase Request
+                </h2>
+
+                <p className="text-sm text-gray-500 mt-1">
+                  Review your offer and provide your details.
+                </p>
+              </div>
+
+              <button
+                onClick={() => {
+                  setShowRequestForm(false);
+                  setRequestError("");
+                }}
+                className="text-gray-400 hover:text-gray-700"
+                aria-label="Close request form"
+              >
+                <X size={22} />
+              </button>
+            </div>
+
+            <div className="bg-[#F1F4EF] rounded-xl p-5 mb-6">
+              <p className="text-xs text-gray-500">Selected Product</p>
+
+              <h3 className="font-bold text-[#252824] mt-1">
+                {demoProduct.name}
+              </h3>
+
+              <p className="text-sm text-gray-600 mt-2">
+                {productOffers[selectedOffer].bank} ·{" "}
+                {productOffers[selectedOffer].card}
+              </p>
+
+              <div className="flex justify-between text-sm mt-4">
+                <span className="text-gray-500">Product Price</span>
+                <span>{formatPrice(demoProduct.price)}</span>
+              </div>
+
+              <div className="flex justify-between text-sm mt-2">
+                <span className="text-gray-500">Discount</span>
+                <span className="text-green-700">
+                  -{formatPrice(productOffers[selectedOffer].discount)}
+                </span>
+              </div>
+
+              <div className="flex justify-between font-bold mt-3 pt-3 border-t border-[#DDE4D8]">
+                <span>Estimated Price</span>
+                <span className="text-[#244C3A]">
+                  {formatPrice(
+                    demoProduct.price -
+                      productOffers[selectedOffer].discount
+                  )}
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-[#252824] mb-2">
+                  Full Name
+                </label>
+
+                <input
+                  type="text"
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  placeholder="Enter your full name"
+                  className="w-full border border-[#DDD] rounded-lg px-4 py-3 outline-none focus:border-[#244C3A]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-[#252824] mb-2">
+                  Mobile Number
+                </label>
+
+                <input
+                  type="tel"
+                  maxLength={10}
+                  value={phone}
+                  onChange={(e) =>
+                    setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
+                  }
+                  placeholder="10-digit mobile number"
+                  className="w-full border border-[#DDD] rounded-lg px-4 py-3 outline-none focus:border-[#244C3A]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-[#252824] mb-2">
+                  Delivery Address
+                </label>
+
+                <textarea
+                  rows={3}
+                  value={deliveryAddress}
+                  onChange={(e) => setDeliveryAddress(e.target.value)}
+                  placeholder="Enter your delivery address"
+                  className="w-full border border-[#DDD] rounded-lg px-4 py-3 outline-none resize-none focus:border-[#244C3A]"
+                />
+              </div>
+            </div>
+
+            {requestError && (
+              <p className="flex items-center gap-2 text-sm text-red-600 mt-4">
+                <AlertCircle size={16} />
+                {requestError}
+              </p>
+            )}
+
+            <button
+              onClick={submitRequest}
+              className="w-full bg-[#244C3A] text-white py-3 rounded-lg font-semibold mt-6 flex items-center justify-center gap-2 hover:bg-[#315D49]"
+            >
+              <Send size={17} />
+              Submit Request
+            </button>
+
+            <p className="text-xs text-gray-400 text-center mt-4">
+              This is a prototype request. No payment or card transaction will
+              take place.
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
